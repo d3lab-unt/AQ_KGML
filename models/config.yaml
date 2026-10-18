@@ -1,0 +1,85 @@
+# AQ_KGML experiment configuration. Paths are relative to the project folder.
+
+seeds: [42, 43, 44, 45, 46]
+torch_threads: 4
+device: cuda                          # cuda or cpu (falls back to cpu without a GPU)
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  results: analysis
+
+data:
+  file_pattern:                       # unmodified EPA AirData daily files, one per year and pollutant
+    PM25: "{year}_PM.csv"
+    O3: "{year}_Ozone.csv"
+  years:                              # raw-data years per pollutant
+    PM25: [2020, 2021, 2022, 2023, 2024, 2025]
+    O3: [2020, 2021, 2022, 2023, 2024, 2025]
+  sites:                              # Dallas County stations used for each county-level series
+    PM25:
+      "481130050": Convention Center
+      "481130069": Dallas Hinton
+      "481131096": Dallas Bexar Street
+    O3:
+      "481130069": Dallas Hinton
+      "481130075": "Dallas North #2"
+      "481130087": Dallas Redbird Airport Executive
+  imputation:
+    method: ffill                     # last observed value carried forward (causal)
+    max_gap_days: 7
+    use_imputed_targets: true         # complete calendar splits; imputed days are flagged
+
+split:                                # assigned by target date (t + L)
+  train_years: [2020, 2021, 2022, 2023]
+  val_years: [2024]
+  test_years: [2025]
+
+horizons: [1, 7, 14, 30]
+
+lambda_grid:                          # (lambda_data, lambda_KG); (1.0, 0.0) is the plain model
+  - [1.0, 0.0]
+  - [0.7, 0.3]
+  - [0.5, 0.5]
+  - [0.3, 0.7]
+  - [0.0, 1.0]
+
+linear_regression:
+  model: ridge
+  degree: 2
+  alpha: 10
+
+sarimax:                              # orders per horizon: [order, seasonal_order]; series standardised with training statistics
+  orders:
+    1: [[1, 1, 1], [1, 0, 1, 7]]
+    7: [[0, 1, 1], [1, 0, 0, 7]]
+    14: [[0, 1, 1], [1, 0, 0, 14]]
+    30: [[0, 1, 1], [1, 0, 0, 30]]
+
+mlp:
+  hidden: [64, 32]
+  lr: 0.003
+  dropout: 0.0
+  max_epochs: 5000
+  batch_size: null                    # full batch
+  patience: 200
+  target_scaling: standard
+  weight_decay: 0.001
+
+lstm:
+  target_scaling: standard
+  lstm_hidden: [16, 16]
+  mlp_hidden: [128, 64, 32]
+  dropout: 0.1
+  seq_len: horizon                    # input window = forecast horizon L
+  lr: 0.001
+  max_epochs: 200
+  batch_size: 32
+  patience: 20
+  scheduler:
+    factor: 0.5
+    patience: 5
+    min_lr: 1.0e-5
+
+audit:
+  consistency_tolerances: [1, 5]      # AQI units

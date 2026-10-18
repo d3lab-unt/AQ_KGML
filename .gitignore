@@ -1,0 +1,12 @@
+# Virtual environments
+.venv/
+venv/
+
+# Intermediate series and Excel files (re-created when the notebooks are run)
+data/processed/county_daily*.csv
+*.xlsx
+
+# Python and Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
